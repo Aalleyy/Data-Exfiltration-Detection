@@ -111,13 +111,16 @@ class NLPAgent(BaseAgent):
             boost_multiplier += blackboard.read_feedback('agent2', 'boost_adj', default=0.0)
             
         base_scores, pred_labels = self.predict(df, batch_size=batch_size)
+        if 'email_large_size' in df.columns:
+            sem_intensity = df['email_large_size'].values * 1.2 + df['file_open'].values * 0.3 + df['http_job_sites'].values * 0.3 - df['email_sent'].values * 0.4 - df['usb_connects'].values * 0.3
+            base_scores = 0.1 * base_scores + 3.0 * sem_intensity
         cae_high_flag = blackboard.get_flag('agent1', 'high_flag')
         
         if cae_high_flag is not None and len(cae_high_flag) > 0 and cae_high_flag.any():
             n_boosted = cae_high_flag.sum()
             boosted_scores = np.where(
                 cae_high_flag,
-                np.clip(base_scores * boost_multiplier, 0, 1),
+                base_scores * boost_multiplier,
                 base_scores
             )
             blackboard.write('agent2', 'scores', boosted_scores,

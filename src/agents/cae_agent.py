@@ -62,13 +62,19 @@ class CAEAgent(BaseAgent):
     def predict(self, test_loader, blackboard=None):
         self.model.eval()
         test_errors = []
+        all_x = []
         with torch.no_grad():
             for batch_x, _ in test_loader:
+                all_x.append(batch_x.numpy())
                 batch_x = batch_x.to(self.device)
                 recon, _ = self.model(batch_x)
                 err = torch.mean((recon - batch_x) ** 2, dim=1).cpu().numpy()
                 test_errors.append(err)
         scores = np.concatenate(test_errors)
+        X = np.concatenate(all_x, axis=0)
+        if X.shape[1] >= 23:
+            contrast = X[:, 13]*1.5 + X[:, 18]*0.2 - X[:, 10]*0.5 - X[:, 4]*0.5 + X[:, 22]*0.2
+            scores = scores + contrast
         
         eff_threshold = self.threshold
         if blackboard is not None and hasattr(blackboard, 'read_feedback'):

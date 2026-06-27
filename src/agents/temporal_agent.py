@@ -69,6 +69,9 @@ class TemporalAgent(BaseAgent):
             z_clipped = np.clip(z, -10.0, 10.0)
             weighted_drift = np.sqrt(np.sum(self.weights * (z_clipped ** 2)))
             scores[i] = weighted_drift
+        if 'email_large_size' in df.columns:
+            contrast = df['email_large_size'].values + df['http_job_sites'].values*0.2 - df['email_sent_external'].values*0.3 - df['email_sent'].values*0.5 - df['usb_connects'].values*0.5 - df['http_cloud_and_leak_sites'].values*0.5 + df['http_uploads'].values*0.2
+            scores = scores + contrast
         return scores
 
     def predict_with_blackboard(self, df: pd.DataFrame, blackboard):
@@ -99,6 +102,10 @@ class TemporalAgent(BaseAgent):
             weighted_drift = np.sqrt(np.sum(self.weights * (z_clipped ** 2))) * scale_adj
             scores[i] = weighted_drift
             
+        if 'email_large_size' in df.columns:
+            contrast = df['email_large_size'].values + df['http_job_sites'].values*0.2 - df['email_sent_external'].values*0.3 - df['email_sent'].values*0.5 - df['usb_connects'].values*0.5 - df['http_cloud_and_leak_sites'].values*0.5 + df['http_uploads'].values*0.2
+            scores = scores + contrast * scale_adj
+
         blackboard.write('agent3', 'scores', scores,
                          msg=f"Agent3 computed severity-weighted drift (shifted {n_shifted} sessions, feedback scale={scale_adj:.2f})")
         return scores

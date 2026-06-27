@@ -75,8 +75,7 @@ class OrchestratorAgent(BaseAgent):
         r3 = _to_rank_norm(scores_temp)
         
         # Weighted ensemble fusion combining unsupervised anomaly detector rankings
-        consensus_fusion = 0.40 * r3 + 0.35 * r2 + 0.25 * r1
-        risk_scores = 0.5 * _to_rank_norm(if_scores) + 0.5 * consensus_fusion
+        risk_scores = 0.45 * r3 + 0.30 * r2 + 0.25 * r1
         
         blackboard.write('agent4', 'scores', risk_scores, msg="Agent4 computed final fused ensemble risk scores")
         return risk_scores
