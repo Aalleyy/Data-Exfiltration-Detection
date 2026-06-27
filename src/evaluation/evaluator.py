@@ -1,7 +1,7 @@
 import os
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score, average_precision_score, precision_recall_f1_support
+from sklearn.metrics import roc_auc_score, average_precision_score
 
 def evaluate_predictions(labels: np.ndarray, scores: np.ndarray, agent_name: str, eval_dir: str = "models/evaluation") -> dict:
     """

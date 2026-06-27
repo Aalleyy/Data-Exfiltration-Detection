@@ -40,6 +40,7 @@ def evaluate_pipeline():
     agent1.load(config.get("data", {}).get("agent1_path", "models/agent1_cae_v10ds.pth"))
     
     agent2 = NLPAgent(config)
+    agent2.load(config.get("data", {}).get("agent2_model_dir", "models/agent2_nlp"))
     
     agent3 = TemporalAgent(config)
     agent3.load(config.get("data", {}).get("agent3_path", "models/agent3_baselines_v10ds.pkl"))
@@ -47,15 +48,24 @@ def evaluate_pipeline():
     agent4 = OrchestratorAgent(config)
     agent4.load(config.get("data", {}).get("agent4_path", "models/agent4_orchestrator_v10ds.pkl"))
     
-    print("\nRunning test predictions across Shared Blackboard...")
+    print("\nRunning Pass 1: Independent Anomaly Scoring across Shared Blackboard...")
     blackboard = SharedBlackboard()
+    scores1 = agent1.predict(test_loader, blackboard=blackboard)
+    scores2 = agent2.predict_with_blackboard(test_df, blackboard, batch_size=64)
+    scores3 = agent3.predict_with_blackboard(test_df, blackboard)
+    scores4_pass1 = agent4.predict(blackboard)
+    
+    print("\nExecuting Agent 4 Unsupervised Consensus Feedback Generation...")
+    agent4.generate_feedback(blackboard)
+    
+    print("\nRunning Pass 2: Feedback-Calibrated Anomaly Scoring across Shared Blackboard...")
     scores1 = agent1.predict(test_loader, blackboard=blackboard)
     scores2 = agent2.predict_with_blackboard(test_df, blackboard, batch_size=64)
     scores3 = agent3.predict_with_blackboard(test_df, blackboard)
     scores4 = agent4.predict(blackboard)
     
     eval_dir = config.get("data", {}).get("evaluation_dir", "models/evaluation")
-    print("\nExtracting Evaluation Metrics:")
+    print("\nExtracting Final Evaluation Metrics:")
     evaluate_predictions(labels, scores1, "Agent1_CAE", eval_dir)
     evaluate_predictions(labels, scores2, "Agent2_NLP", eval_dir)
     evaluate_predictions(labels, scores3, "Agent3_Temporal", eval_dir)

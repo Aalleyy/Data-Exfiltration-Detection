@@ -37,12 +37,18 @@ def train_models():
     
     # Train Agent 1
     agent1 = CAEAgent(config)
-    agent1.train(train_loader)
-    agent1.save(config.get("data", {}).get("agent1_path", "models/agent1_cae_v10ds.pth"))
+    agent1_path = config.get("data", {}).get("agent1_path", "models/agent1_cae_v10ds.pth")
+    if os.path.exists(agent1_path):
+        print(f"Loading pre-trained Agent 1 from {agent1_path}...")
+        agent1.load(agent1_path)
+    else:
+        agent1.train(train_loader)
+        agent1.save(agent1_path)
     
     # Agent 2
     agent2 = NLPAgent(config)
     agent2.train()
+    agent2.save(config.get("data", {}).get("agent2_model_dir", "models/agent2_nlp"))
     
     # Train Agent 3
     agent3 = TemporalAgent(config)

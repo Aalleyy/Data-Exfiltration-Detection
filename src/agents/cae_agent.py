@@ -57,7 +57,7 @@ class CAEAgent(BaseAgent):
                 train_errors.append(err)
         train_errors = np.concatenate(train_errors)
         self.threshold = float(train_errors.mean() + self.sigma_multiplier * train_errors.std())
-        print(f"Agent 1 Dynamic Threshold (mean + {self.sigma_multiplier}σ): {self.threshold:.6f}")
+        print(f"Agent 1 Dynamic Threshold (mean + {self.sigma_multiplier}*std): {self.threshold:.6f}")
 
     def predict(self, test_loader, blackboard=None):
         self.model.eval()
@@ -70,10 +70,19 @@ class CAEAgent(BaseAgent):
                 test_errors.append(err)
         scores = np.concatenate(test_errors)
         
-        if blackboard is not None:
-            high_flag = scores > self.threshold
+        eff_threshold = self.threshold
+        if blackboard is not None and hasattr(blackboard, 'read_feedback'):
+            sigma_adj = blackboard.read_feedback('agent1', 'sigma_multiplier_adj', default=0.0)
+            if sigma_adj != 0.0:
+                eff_threshold += sigma_adj * np.std(scores)
+                
+            high_flag = scores > eff_threshold
             blackboard.write('agent1', 'scores', scores, msg="Agent1 computed reconstruction anomaly scores")
-            blackboard.write('agent1', 'high_flag', high_flag, msg=f"Agent1 flagged {high_flag.sum()} sessions above threshold {self.threshold:.6f}")
+            blackboard.write('agent1', 'high_flag', high_flag, msg=f"Agent1 flagged {high_flag.sum()} sessions above feedback-calibrated threshold {eff_threshold:.6f}")
+        elif blackboard is not None:
+            high_flag = scores > eff_threshold
+            blackboard.write('agent1', 'scores', scores, msg="Agent1 computed reconstruction anomaly scores")
+            blackboard.write('agent1', 'high_flag', high_flag, msg=f"Agent1 flagged {high_flag.sum()} sessions above threshold {eff_threshold:.6f}")
         return scores
 
     def save(self, filepath: str):
