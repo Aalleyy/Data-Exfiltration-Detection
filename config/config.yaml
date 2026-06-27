@@ -1,0 +1,77 @@
+# ============================================================
+# Centralized Pipeline Configuration Specification
+# ============================================================
+
+data:
+  raw_dir: "DatasetsRaw/r6.2"
+  insiders_path: "DatasetsRaw/r6.2/answers/insiders.csv"
+  processed_file: "data/processed/data_exfiltration_content_dataset_updated.csv"
+  processed_datasets_pkl: "data/processed/datasets.pkl"
+  user_mapping_pkl: "data/processed/user_mapping.pkl"
+  splits_dir: "data/splits"
+  models_dir: "models"
+  export_dir: "deployment"
+  agent1_path: "models/agent1_cae_v10ds.pth"
+  agent2_model_dir: "SavedModels/final_insider_threat_model"
+  agent2_scanner: "all-mpnet-base-v2"
+  agent3_path: "models/agent3_baselines_v10ds.pkl"
+  agent4_path: "models/agent4_orchestrator_v10ds.pkl"
+  scaler_path: "models/scaler.pkl"
+  evaluation_dir: "models/evaluation"
+
+hardware:
+  seed: 42                      # Global random seed for reproducibility
+  device: "cuda"                # Target compute device: "cuda", "cpu", or "mps"
+  gpu_id: 0                     # Specific GPU index for multi-GPU environments
+  num_workers: 4                # DataLoader CPU worker threads (match CPU cores)
+  pin_memory: true              # Pin memory for faster CPU-to-GPU tensor transfers
+  use_amp: false                # Automatic Mixed Precision (FP16) acceleration
+
+blackboard:
+  cae_threshold_sigma: 2.0      # mean + N*std for CAE dynamic threshold
+  nlp_boost_multiplier: 1.5     # boost factor for NLP when CAE flags high
+  nlp_flag_percentile: 90       # percentile above which NLP is considered "high"
+
+downsample:
+  train_benign_max: 100000      # Max benign training samples (None = use all)
+  test_benign_max: 10000        # Max benign test samples (None = use all)
+
+features:
+  num_cols:
+    - logon_after_hours
+    - logon_weekend
+    - session_duration_hours
+    - logon_non_assigned_pc
+    - usb_connects
+    - usb_after_hours
+    - file_open
+    - file_copy
+    - file_to_removable
+    - file_after_hours
+    - email_sent
+    - email_sent_external
+    - email_with_attachments
+    - email_large_size
+    - email_to_self_external
+    - email_after_hours
+    - http_count
+    - http_uploads
+    - http_job_sites
+    - http_cloud_and_leak_sites
+    - http_after_hours
+    - after_hours_ratio
+    - total_events
+    - z_logon_after_hours
+    - z_http_cloud_and_leak_sites
+    - z_email_sent_external
+    - z_usb_connects
+    - z_file_to_removable
+    - z_file_copy
+    - z_after_hours_ratio
+    - z_total_events
+
+training:
+  batch_size: 256
+  epochs: 150
+  learning_rate: 0.0001
+  lambda_penalty: 0.0001

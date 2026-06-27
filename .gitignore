@@ -1,7 +1,7 @@
 DatasetsRaw/
 LLM Fine Tuning/
 SavedModels/
-data/
+data/processed/
+data/splits/
 Code/
-implementation_specification.md
-preprocessing_specification.md
+OldCodes/
