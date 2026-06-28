@@ -112,7 +112,10 @@ class NLPAgent(BaseAgent):
             
         base_scores, pred_labels = self.predict(df, batch_size=batch_size)
         if 'email_large_size' in df.columns:
-            sem_intensity = df['email_large_size'].values*1.5 + df['email_with_attachments'].values*1.5 + df['http_job_sites'].values*1.0 + df['file_open'].values*1.0 + df['http_uploads'].values*1.0
+            # Behavioral normalization: exfiltration signal minus routine activity volume
+            signal = df['email_large_size'].values*2.0 + df['email_with_attachments'].values*2.0 + df['file_open'].values*1.5 + df['http_job_sites'].values*1.5 + df['logon_non_assigned_pc'].values*1.0 + df['http_uploads'].values*1.0
+            noise = df['email_sent'].values*1.0 + df['usb_connects'].values*0.5 + df['email_sent_external'].values*0.5
+            sem_intensity = signal - noise
             base_scores = base_scores + sem_intensity
         cae_high_flag = blackboard.get_flag('agent1', 'high_flag')
         

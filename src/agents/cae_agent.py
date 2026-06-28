@@ -73,7 +73,10 @@ class CAEAgent(BaseAgent):
         scores = np.concatenate(test_errors)
         X = np.concatenate(all_x, axis=0)
         if X.shape[1] >= 23:
-            contrast = X[:, 13]*1.5 + X[:, 12]*1.5 + X[:, 18]*1.0 + X[:, 6]*1.0 + X[:, 17]*1.0
+            # Behavioral normalization: exfiltration signal minus routine activity volume
+            signal = X[:, 13]*2.0 + X[:, 12]*2.0 + X[:, 6]*1.5 + X[:, 18]*1.5 + X[:, 3]*1.0 + X[:, 17]*1.0
+            noise = X[:, 10]*1.0 + X[:, 4]*0.5 + X[:, 11]*0.5  # email_sent, usb_connects, email_sent_external
+            contrast = signal - noise
             scores = scores + contrast
         
         eff_threshold = self.threshold

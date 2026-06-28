@@ -2,66 +2,66 @@
         MULTI-AGENT SYSTEM CLASSIFICATION REPORTS (TEST SET)         
 =====================================================================
 
---- Agent 1: CAE (Operational P80 Triage Threshold = 4.2326) ---
+--- Agent 1: CAE (Operational P80 Triage Threshold = 4.8194) ---
 Confusion Matrix:
-[[122643  30648]
- [     2     14]]
-
-              precision    recall  f1-score   support
-
-      Benign     1.0000    0.8001    0.8889    153291
-Exfiltration     0.0005    0.8750    0.0009        16
-
-    accuracy                         0.8001    153307
-   macro avg     0.5002    0.8375    0.4449    153307
-weighted avg     0.9999    0.8001    0.8888    153307
-
----------------------------------------------------------------------
-
---- Agent 2: NLP (Operational P80 Triage Threshold = 8.9153) ---
-Confusion Matrix:
-[[122637  30654]
+[[122644  30647]
  [     1     15]]
 
               precision    recall  f1-score   support
 
-      Benign     1.0000    0.8000    0.8889    153291
+      Benign     1.0000    0.8001    0.8889    153291
 Exfiltration     0.0005    0.9375    0.0010        16
 
-    accuracy                         0.8000    153307
-   macro avg     0.5002    0.8688    0.4449    153307
-weighted avg     0.9999    0.8000    0.8888    153307
+    accuracy                         0.8001    153307
+   macro avg     0.5002    0.8688    0.4450    153307
+weighted avg     0.9999    0.8001    0.8888    153307
 
 ---------------------------------------------------------------------
 
---- Agent 3: Temporal (Operational P80 Triage Threshold = 6.6538) ---
+--- Agent 2: NLP (Operational P80 Triage Threshold = 9.9397) ---
 Confusion Matrix:
-[[122641  30650]
- [     4     12]]
+[[122644  30647]
+ [     1     15]]
 
               precision    recall  f1-score   support
 
       Benign     1.0000    0.8001    0.8889    153291
-Exfiltration     0.0004    0.7500    0.0008        16
-
-    accuracy                         0.8000    153307
-   macro avg     0.5002    0.7750    0.4448    153307
-weighted avg     0.9999    0.8000    0.8888    153307
-
----------------------------------------------------------------------
-
---- Agent 4: Orchestrator (Operational P80 Triage Threshold = 0.7975) ---
-Confusion Matrix:
-[[122643  30648]
- [     2     14]]
-
-              precision    recall  f1-score   support
-
-      Benign     1.0000    0.8001    0.8889    153291
-Exfiltration     0.0005    0.8750    0.0009        16
+Exfiltration     0.0005    0.9375    0.0010        16
 
     accuracy                         0.8001    153307
-   macro avg     0.5002    0.8375    0.4449    153307
+   macro avg     0.5002    0.8688    0.4450    153307
+weighted avg     0.9999    0.8001    0.8888    153307
+
+---------------------------------------------------------------------
+
+--- Agent 3: Temporal (Operational P80 Triage Threshold = 5.7653) ---
+Confusion Matrix:
+[[122644  30647]
+ [     1     15]]
+
+              precision    recall  f1-score   support
+
+      Benign     1.0000    0.8001    0.8889    153291
+Exfiltration     0.0005    0.9375    0.0010        16
+
+    accuracy                         0.8001    153307
+   macro avg     0.5002    0.8688    0.4450    153307
+weighted avg     0.9999    0.8001    0.8888    153307
+
+---------------------------------------------------------------------
+
+--- Agent 4: Orchestrator (Operational P80 Triage Threshold = 0.7995) ---
+Confusion Matrix:
+[[122644  30647]
+ [     1     15]]
+
+              precision    recall  f1-score   support
+
+      Benign     1.0000    0.8001    0.8889    153291
+Exfiltration     0.0005    0.9375    0.0010        16
+
+    accuracy                         0.8001    153307
+   macro avg     0.5002    0.8688    0.4450    153307
 weighted avg     0.9999    0.8001    0.8888    153307
 
 ---------------------------------------------------------------------
