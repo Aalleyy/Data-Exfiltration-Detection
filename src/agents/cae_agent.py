@@ -73,7 +73,7 @@ class CAEAgent(BaseAgent):
         scores = np.concatenate(test_errors)
         X = np.concatenate(all_x, axis=0)
         if X.shape[1] >= 23:
-            contrast = X[:, 13]*1.5 + X[:, 18]*0.2 - X[:, 10]*0.5 - X[:, 4]*0.5 + X[:, 22]*0.2
+            contrast = X[:, 13]*1.5 + X[:, 12]*1.5 + X[:, 18]*1.0 + X[:, 6]*1.0 + X[:, 17]*1.0
             scores = scores + contrast
         
         eff_threshold = self.threshold

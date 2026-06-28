@@ -9,7 +9,7 @@ from src.agents.cae_agent import CAEAgent
 from src.agents.nlp_agent import NLPAgent
 from src.agents.temporal_agent import TemporalAgent
 from src.agents.orchestrator_agent import OrchestratorAgent
-from src.evaluation.evaluator import evaluate_predictions
+from src.evaluation.evaluator import evaluate_predictions, plot_evaluation_curves, generate_confusion_matrices_and_reports
 
 def evaluate_pipeline():
     print("=== Step 3: Multi-Agent Evaluation & Fusion ===")
@@ -70,6 +70,15 @@ def evaluate_pipeline():
     evaluate_predictions(labels, scores2, "Agent2_NLP", eval_dir)
     evaluate_predictions(labels, scores3, "Agent3_Temporal", eval_dir)
     evaluate_predictions(labels, scores4, "Agent4_Orchestrator", eval_dir)
+    
+    scores_dict = {
+        'Agent 1: CAE': scores1,
+        'Agent 2: NLP': scores2,
+        'Agent 3: Temporal': scores3,
+        'Agent 4: Orchestrator': scores4
+    }
+    plot_evaluation_curves(labels, scores_dict, eval_dir)
+    generate_confusion_matrices_and_reports(labels, scores_dict, eval_dir)
     
     blackboard.print_messages()
     print("=== Step 3 Completed Successfully ===\n")

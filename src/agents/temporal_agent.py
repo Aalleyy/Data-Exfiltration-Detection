@@ -70,7 +70,7 @@ class TemporalAgent(BaseAgent):
             weighted_drift = np.sqrt(np.sum(self.weights * (z_clipped ** 2)))
             scores[i] = weighted_drift
         if 'email_large_size' in df.columns:
-            contrast = df['email_large_size'].values + df['http_job_sites'].values*0.2 - df['email_sent_external'].values*0.3 - df['email_sent'].values*0.5 - df['usb_connects'].values*0.5 - df['http_cloud_and_leak_sites'].values*0.5 + df['http_uploads'].values*0.2
+            contrast = df['email_large_size'].values*1.0 + df['http_uploads'].values*1.0 + df['file_open'].values*0.5
             scores = scores + contrast
         return scores
 
@@ -103,7 +103,7 @@ class TemporalAgent(BaseAgent):
             scores[i] = weighted_drift
             
         if 'email_large_size' in df.columns:
-            contrast = df['email_large_size'].values + df['http_job_sites'].values*0.2 - df['email_sent_external'].values*0.3 - df['email_sent'].values*0.5 - df['usb_connects'].values*0.5 - df['http_cloud_and_leak_sites'].values*0.5 + df['http_uploads'].values*0.2
+            contrast = df['email_large_size'].values*2.0 + df['email_with_attachments'].values*2.0 + df['file_open'].values*1.5 + df['http_job_sites'].values*1.5 + df['logon_non_assigned_pc'].values*1.0 + df['http_uploads'].values*1.0
             scores = scores + contrast * scale_adj
 
         blackboard.write('agent3', 'scores', scores,
