@@ -1,82 +1,88 @@
 ---
 tags: [pipeline, evaluation]
-aliases: [evaluation-pipeline, two-pass-evaluation, stage-3]
+aliases: [evaluation-pipeline, 03_evaluate, two-pass]
 ---
 
-# 🎯 Evaluation & Fusion Pipeline
+# 📊 Evaluation Pipeline
 
-## Overview
+## Pipeline Stage
 
-Stage 3 (`scripts/03_evaluate.py`) benchmarks the complete multi-agent system on the out-of-sample Test partition (`> 2011-03-31`, containing `153,307` user-day sessions). 
+**Stage 3** of the [[Pipeline Overview|master pipeline]].
 
-This stage implements our core architectural innovation: **Two-Pass Evaluation with an [[Feedback Loop|Unsupervised Consensus Feedback Loop]]**.
+**Source:** `scripts/03_evaluate.py` → `evaluate_pipeline()`
 
-## The Two-Pass Evaluation Protocol
+## Two-Pass Architecture
+
+This is the core innovation — the system evaluates the test set **twice**:
+
+### Pass 1: Independent Scoring
 
 ```
-                     [Load Test Dataset & Trained Models]
-                                      │
-                                      ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│ PASS 1: Independent Anomaly Scoring                                       │
-│   - Agent 1 computes reconstruction error → writes scores & flags         │
-│   - Agent 2 computes semantic contrast → writes scores & flags            │
-│   - Agent 3 computes Z-score drift → writes scores                        │
-│   - Agent 4 computes initial ensemble risk score                          │
-└─────────────────────────────────────┬─────────────────────────────────────┘
-                                      │
-                                      ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│ CONSENSUS FEEDBACK GENERATION                                             │
-│   - Agent 4 inspects blackboard agreement between Agent 1 and Agent 2     │
-│   - Writes dynamic calibration adjustments back to blackboard:            │
-│       * feedback[agent1/sigma_adj] = -0.15 (relax threshold if consensus) │
-│       * feedback[agent2/boost_adj] = +0.25 (boost NLP if consensus)       │
-│       * feedback[agent3/scale]     = 0.85  (dampen temporal noise)        │
-└─────────────────────────────────────┬─────────────────────────────────────┘
-                                      │
-                                      ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│ PASS 2: Feedback-Calibrated Anomaly Scoring                               │
-│   - Agent 1 re-predicts with adjusted sigma threshold                     │
-│   - Agent 2 re-predicts with consensus-boosted sensitivity                │
-│   - Agent 3 re-predicts with dampened noise scale                         │
-│   - Agent 4 computes FINAL FUSED ENSEMBLE RISK SCORE                      │
-└─────────────────────────────────────┬─────────────────────────────────────┘
-                                      │
-                                      ▼
-                [Extract Metrics, Generate Reports & Curves]
+Load all 4 agents from checkpoints
+        │
+        ▼
+blackboard = SharedBlackboard()
+        │
+        ├──▶ Agent 1: predict(test_loader, blackboard)
+        │        └── writes scores + high_flag
+        │
+        ├──▶ Agent 2: predict_with_blackboard(test_df, blackboard)
+        │        ├── reads agent1/high_flag → applies boost
+        │        └── writes scores + high_flag
+        │
+        ├──▶ Agent 3: predict_with_blackboard(test_df, blackboard)
+        │        ├── reads agent1+2/high_flag → baseline shifting
+        │        └── writes scores
+        │
+        └──▶ Agent 4: predict(blackboard)
+                 └── reads all scores → fuses → writes risk scores
 ```
 
-## Step-by-Step Breakdown
+### Feedback Generation
 
-### 1. Model Loading
-Loads serialized weights and baselines from disk:
-- `models/agent1_cae_v10ds.pth`
-- `models/agent2_nlp` (initializes MPNet scanner)
-- `models/agent3_baselines_v10ds.pkl`
-- `models/agent4_orchestrator_v10ds.pkl`
+```
+Agent 4: generate_feedback(blackboard)
+        │
+        ├── Analyzes agreement between agent1 and agent2 flags
+        ├── Writes feedback/agent1/sigma_multiplier_adj
+        ├── Writes feedback/agent2/boost_adj
+        └── Writes feedback/agent3/temporal_scale
+```
 
-### 2. Pass 1: Independent Exploration
-Agents evaluate the test sessions independently without prior knowledge of peer decisions. Results are posted to a freshly initialized [[Shared Blackboard]].
+### Pass 2: Feedback-Calibrated Scoring
 
-### 3. Consensus Feedback Generation
-`agent4.generate_feedback(blackboard)` inspects the blackboard state:
-- If Agent 1 and Agent 2 both flag a session (`high_consensus > 0`), it confirms a high-confidence threat cluster.
-- Agent 4 writes feedback adjustments instructing Agent 1 to slightly relax its decision boundary (`-0.15σ`) and Agent 2 to boost its multiplier (`+0.25x`) to capture subtle exfiltration indicators surrounding the confirmed cluster.
-- If temporal variance is excessively high relative to consensus flags, it dampens Agent 3's drift scale (`0.85x`) to suppress false alarms.
+Same sequence as Pass 1, but agents now read the feedback parameters:
 
-### 4. Pass 2: Calibrated Exploitation
-All four agents re-execute prediction across the test set. Upstream agents read their custom feedback parameters from the blackboard, applying calibrated thresholds and sensitivity boosts. Agent 4 computes the final weighted rank ensemble score:
+- **Agent 1** adjusts its effective threshold by `sigma_adj * std(scores)`
+- **Agent 2** adjusts its boost multiplier by `boost_adj`
+- **Agent 3** scales its drift scores by `temporal_scale`
+- **Agent 4** re-fuses all recalibrated scores
 
-$$\text{Risk}_{\text{final}} = 0.45 \cdot R_{\text{NLP}} + 0.35 \cdot R_{\text{CAE}} + 0.20 \cdot R_{\text{Temporal}}$$
+## Evaluation Metrics
 
-### 5. Automated Reporting & Visualizations
-The evaluator (`src/evaluation/evaluator.py`) extracts predictions and generates publication-ready artifacts:
-- **Metrics CSVs:** Saves ROC-AUC and PR-AUC scores to `models/evaluation/*_metrics.csv`.
-- **ROC & PR Curves:** Plots high-resolution comparative curves (`roc_curves.png`, `pr_curves.png`) and copies them to the active system brain artifact folder.
-- **Confusion Matrices & Reports:** Computes binary confusion matrices at the operational **P80 Triage Threshold** (top 20% highest risk sessions), saving visual heatmaps (`confusion_matrices.png`) and textual classification summaries (`classification_reports.txt`).
+After Pass 2, three evaluation functions are called:
+
+### 1. `evaluate_predictions()` — Per-Agent Metrics
+
+For each agent: computes ROC-AUC and PR-AUC, saves to `{agent_name}_metrics.csv`.
+
+### 2. `plot_evaluation_curves()` — Comparative Plots
+
+Generates publication-ready ROC and PR curve plots with all 4 agents overlaid:
+- `models/evaluation/roc_curves.png`
+- `models/evaluation/pr_curves.png`
+
+### 3. `generate_confusion_matrices_and_reports()` — Confusion Matrices
+
+- Generates confusion matrices at **P80 triage threshold** (80th percentile)
+- Produces classification reports with precision/recall/F1
+- Saves heatmap to `models/evaluation/confusion_matrices.png`
+- Saves text report to `models/evaluation/classification_reports.txt`
+
+## Blackboard Audit Trail
+
+At the end, `blackboard.print_messages()` dumps the full diagnostic log showing all agent decisions, flag counts, and feedback parameters applied.
 
 ---
 
-**See also:** [[Training Pipeline]], [[Feedback Loop]], [[Evaluation Results]], [[Evaluation Metrics]]
+**See also:** [[Pipeline Overview]], [[Feedback Loop]], [[Evaluation Results]], [[Evaluation Metrics]]

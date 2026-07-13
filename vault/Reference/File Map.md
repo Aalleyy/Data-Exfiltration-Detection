@@ -1,88 +1,117 @@
 ---
-tags: [reference, architecture]
-aliases: [file-map, project-structure, directory-layout, codebase]
+tags: []
+aliases: [files, project-structure, file-index, directory-structure]
 ---
 
-# 🗺️ Codebase & File Map
+# 🗂️ File Map
 
-## Overview
-
-This document provides a comprehensive structural index of the entire multi-agent insider threat detection codebase, mapping every directory and module to its architectural responsibility.
-
-## Directory Tree
+## Project Structure
 
 ```
-d:\Data Exfiltration Detection\
-├── 📁 config/
-│   └── config.yaml               ─── Centralized system parameters & schemas
-├── 📁 data/
-│   ├── 📁 processed/
-│   │   ├── datasets.pkl          ─── Packaged scaled Train/Val/Test feature tensors
-│   │   ├── user_mapping.pkl      ─── String ID to integer mapping dictionary
-│   │   └── data_exfiltration...  ─── Interim unscaled dataframe with labels
-│   └── 📁 splits/                ─── Split partitioning metadata
-├── 📁 DatasetsRaw/
-│   └── 📁 r6.2/
-│       ├── logon.csv             ─── Raw authentication event stream
-│       ├── device.csv            ─── Raw thumb drive / USB connection logs
-│       ├── file.csv              ─── Raw file access and copy logs
-│       ├── email.csv             ─── Raw email transmission & attachment logs
-│       ├── http.csv              ─── Raw web browsing & cloud upload logs
-│       └── 📁 answers/
-│           └── insiders.csv      ─── SEI CERT r6.2 ground truth campaign windows
-├── 📁 deployment/                ─── Standalone runtime export bundle (Stage 4 output)
-│   ├── agent1_cae_v10ds.pth
-│   ├── agent3_baselines_v10ds.pkl
-│   ├── agent4_orchestrator_v10ds.pkl
-│   ├── scaler.pkl
-│   ├── user_mapping.pkl
-│   └── config.yaml
-├── 📁 models/
-│   ├── agent1_cae_v10ds.pth      ─── Trained PyTorch CAE checkpoint & threshold
-│   ├── agent3_baselines_v10ds.pkl─── Serialized user & global temporal baselines
-│   ├── agent4_orchestrator...pkl ─── Fitted Isolation Forest ensemble model
-│   ├── scaler.pkl                ─── Fitted Scikit-Learn StandardScaler preprocessor
-│   └── 📁 evaluation/            ─── Benchmark results & visual plots (Stage 3 output)
-│       ├── classification_reports.txt ─── Textual P80 triage precision/recall tables
-│       ├── roc_curves.png             ─── High-res comparative ROC curves
-│       ├── pr_curves.png              ─── High-res comparative Precision-Recall curves
-│       └── *metrics.csv               ─── CSV summaries of ROC-AUC and PR-AUC
-├── 📁 scripts/                   ─── Modular execution pipeline stages
-│   ├── 01_preprocess.py          ─── Stage 1: Ingestion, feature extraction & splitting
-│   ├── 02_train_models.py        ─── Stage 2: Multi-agent training & blackboard fit
-│   ├── 03_evaluate.py            ─── Stage 3: Two-Pass evaluation & feedback loop
-│   └── 04_export_models.py       ─── Stage 4: Deployment artifact bundling
-├── 📁 src/                       ─── Core source code package
-│   ├── 📁 agents/
-│   │   ├── base_agent.py         ─── Abstract Base Class (BaseAgent interface)
-│   │   ├── cae_agent.py          ─── Agent 1: Contractive Autoencoder implementation
-│   │   ├── nlp_agent.py          ─── Agent 2: Zero-Shot MPNet semantic scanner
-│   │   ├── temporal_agent.py     ─── Agent 3: Severity-weighted Z-score drift detector
-│   │   └── orchestrator_agent.py ─── Agent 4: Isolation Forest fusion & feedback engine
-│   ├── 📁 data/
-│   │   ├── dataset.py            ─── Chronological splitting, scaling & PyTorch DataLoaders
-│   │   ├── feature_engineer.py   ─── 31-D feature extraction & streaming CSV processors
-│   │   └── labeler.py            ─── CERT r6.2 labeling engine & CDE1846 date override
-│   ├── 📁 evaluation/
-│   │   └── evaluator.py          ─── ROC/PR curve plotting & confusion matrix generators
-│   ├── 📁 models/
-│   │   └── cae.py                ─── PyTorch nn.Module for CAE & contractive loss function
-│   └── 📁 utils/
-│       ├── blackboard.py         ─── SharedBlackboard inter-agent communication bus
-│       └── helpers.py            ─── YAML config loader & global seed setter
-├── 📁 vault/                     ─── 🛡️ This Obsidian Knowledge Vault
-│   ├── 📁 .obsidian/             ─── Obsidian theme, graph, and app settings
-│   ├── 📁 Architecture/          ─── System architecture & blackboard notes
-│   ├── 📁 Agents/                ─── Deep-dive documentation for Agents 1–4
-│   ├── 📁 Data & Features/       ─── Dataset, features, preprocessing & labeling notes
-│   ├── 📁 Pipeline/              ─── Pipeline stage walkthroughs
-│   ├── 📁 Results & Evaluation/  ─── Benchmark metrics & evaluation results
-│   ├── 📁 Configuration/         ─── YAML config reference
-│   ├── 📁 Reference/             ─── Glossary and this file map
-│   └── Home.md                   ─── Vault Map of Content (MOC)
-└── run_pipeline.py               ─── Master entry point orchestrating Stages 1–4
+Data Exfiltration Detection/
+├── config/
+│   └── config.yaml                  ← Centralized pipeline configuration
+│
+├── src/
+│   ├── __init__.py
+│   ├── agents/
+│   │   ├── __init__.py
+│   │   ├── base_agent.py            ← Abstract base class (train/predict/save/load)
+│   │   ├── cae_agent.py             ← Agent 1: Contractive Autoencoder
+│   │   ├── nlp_agent.py             ← Agent 2: Zero-Shot NLP Scanner
+│   │   ├── temporal_agent.py        ← Agent 3: Severity-Weighted Drift
+│   │   └── orchestrator_agent.py    ← Agent 4: Fusion & Feedback
+│   │
+│   ├── models/
+│   │   ├── __init__.py
+│   │   └── cae.py                   ← CAE neural network + contractive loss
+│   │
+│   ├── data/
+│   │   ├── __init__.py
+│   │   ├── feature_engineer.py      ← 31-feature extraction from raw CSVs
+│   │   ├── dataset.py               ← Chronological split, scaling, DataLoaders
+│   │   └── labeler.py               ← Ground truth label assignment
+│   │
+│   ├── evaluation/
+│   │   ├── __init__.py
+│   │   └── evaluator.py             ← Metrics, ROC/PR plots, confusion matrices
+│   │
+│   └── utils/
+│       ├── __init__.py
+│       ├── blackboard.py            ← SharedBlackboard inter-agent comm bus
+│       └── helpers.py               ← load_config(), set_seed()
+│
+├── scripts/
+│   ├── 01_preprocess.py             ← Stage 1: Data ingestion & feature extraction
+│   ├── 02_train_models.py           ← Stage 2: Multi-agent training
+│   ├── 03_evaluate.py               ← Stage 3: Two-pass evaluation & metrics
+│   └── 04_export_models.py          ← Stage 4: Deployment export
+│
+├── run_pipeline.py                  ← Master pipeline entry point
+│
+├── models/
+│   ├── agent1_cae_v10ds.pth         ← Trained CAE weights + threshold
+│   ├── agent3_baselines_v10ds.pkl   ← Temporal user/global baselines
+│   ├── agent4_orchestrator_v10ds.pkl← Isolation Forest model
+│   ├── scaler.pkl                   ← Fitted StandardScaler
+│   └── evaluation/
+│       ├── Agent1_CAE_metrics.csv
+│       ├── Agent2_NLP_metrics.csv
+│       ├── Agent3_Temporal_metrics.csv
+│       ├── Agent4_Orchestrator_metrics.csv
+│       ├── classification_reports.txt
+│       ├── confusion_matrices.png
+│       ├── pr_curves.png
+│       └── roc_curves.png
+│
+├── data/
+│   ├── processed/
+│   │   ├── data_exfiltration_content_dataset_updated.csv
+│   │   ├── datasets.pkl
+│   │   └── user_mapping.pkl
+│   └── splits/
+│
+├── DatasetsRaw/
+│   └── r6.2/
+│       ├── logon.csv
+│       ├── device.csv
+│       ├── file.csv
+│       ├── email.csv
+│       ├── http.csv
+│       └── answers/
+│           └── insiders.csv
+│
+├── SavedModels/
+│   └── final_insider_threat_model/  ← HuggingFace model cache for Agent 2
+│
+├── deployment/                      ← Exported deployment artifacts
+│
+└── vault/                           ← This Obsidian vault
 ```
+
+## File-to-Note Mapping
+
+| Source File | Vault Note |
+|---|---|
+| `src/agents/base_agent.py` | [[System Architecture]] |
+| `src/agents/cae_agent.py` | [[Agent 1 — CAE]] |
+| `src/agents/nlp_agent.py` | [[Agent 2 — NLP]] |
+| `src/agents/temporal_agent.py` | [[Agent 3 — Temporal]] |
+| `src/agents/orchestrator_agent.py` | [[Agent 4 — Orchestrator]] |
+| `src/models/cae.py` | [[Agent 1 — CAE]] |
+| `src/data/feature_engineer.py` | [[Feature Engineering]] |
+| `src/data/dataset.py` | [[Data Preprocessing]] |
+| `src/data/labeler.py` | [[Labeling Strategy]] |
+| `src/evaluation/evaluator.py` | [[Evaluation Pipeline]], [[Evaluation Results]] |
+| `src/utils/blackboard.py` | [[Shared Blackboard]] |
+| `src/utils/helpers.py` | [[Pipeline Overview]] |
+| `config/config.yaml` | [[Configuration Reference]] |
+| `run_pipeline.py` | [[Pipeline Overview]] |
+| `scripts/01_preprocess.py` | [[Data Preprocessing]] |
+| `scripts/02_train_models.py` | [[Training Pipeline]] |
+| `scripts/03_evaluate.py` | [[Evaluation Pipeline]] |
+| `scripts/04_export_models.py` | [[Export Pipeline]] |
 
 ---
 
-**See also:** [[System Architecture]], [[Pipeline Overview]], [[Configuration Reference]]
+**See also:** [[Home]]

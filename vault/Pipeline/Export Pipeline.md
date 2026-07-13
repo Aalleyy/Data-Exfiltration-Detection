@@ -1,45 +1,45 @@
 ---
-tags: [pipeline, deployment]
-aliases: [export-pipeline, export-models, stage-4, deployment-artifacts]
+tags: [pipeline]
+aliases: [export, deployment, 04_export_models]
 ---
 
-# 📦 Deployment Export Pipeline
+# 📦 Export Pipeline
 
-## Overview
+## Pipeline Stage
 
-Stage 4 (`scripts/04_export_models.py`) is the final step in the master execution flow. It collects all trained model checkpoints, statistical baselines, preprocessors, and configuration files required for runtime inference and packages them into a clean, standalone distribution directory: `deployment/`.
+**Stage 4** of the [[Pipeline Overview|master pipeline]].
 
-## Why Export?
+**Source:** `scripts/04_export_models.py` → `export_deployment_artifacts()`
 
-In enterprise production environments (such as SIEM integrations or real-time SOC monitoring pipelines), inference engines should not depend on exploratory training scripts, raw dataset folders, or intermediate scratch files. 
+## Purpose
 
-The export stage isolates the exact minimal bundle of runtime dependencies needed to instantiate the 4-agent detection engine and score live user-day sessions.
+Copies all trained model artifacts and configuration into a single `deployment/` directory for production deployment.
 
-## Exported Artifacts Catalog
+## Exported Artifacts
 
-When Stage 4 completes, the `deployment/` directory contains:
-
-| Artifact Name | Source Path | Type | Runtime Purpose |
-|---|---|---|---|
-| **`agent1_cae_v10ds.pth`** | `models/agent1_cae_v10ds.pth` | PyTorch Checkpoint | Contains trained Contractive Autoencoder weights (`state_dict`) and calibrated reconstruction error threshold ($\theta$). |
-| **`agent3_baselines_v10ds.pkl`** | `models/agent3_baselines_v10ds.pkl` | Pickle Archive | Contains per-user mean ($\mu_u$) and std ($\sigma_u$) vectors, global fallback baseline, and feature severity weights ($w$). |
-| **`agent4_orchestrator_v10ds.pkl`** | `models/agent4_orchestrator_v10ds.pkl` | Pickle Archive | Contains fitted `sklearn.ensemble.IsolationForest` model trained on the 10-D blackboard interaction space. |
-| **`scaler.pkl`** | `models/scaler.pkl` | Scikit-Learn Preprocessor | Fitted `StandardScaler` instance used to normalize raw log1p feature vectors to zero mean and unit variance. |
-| **`user_mapping.pkl`** | `data/processed/user_mapping.pkl` | Python Dictionary | Maps string user IDs (`CDE1846`) to integer indices for baseline lookup and tracking. |
-| **`config.yaml`** | `config/config.yaml` | YAML Configuration | Centralized system parameters (feature column lists, blackboard multipliers, hardware settings). |
+| Source File | Destination | Description |
+|---|---|---|
+| `models/agent1_cae_v10ds.pth` | `deployment/agent1_cae_v10ds.pth` | CAE model weights + threshold |
+| `models/agent3_baselines_v10ds.pkl` | `deployment/agent3_baselines_v10ds.pkl` | Temporal baselines |
+| `models/agent4_orchestrator_v10ds.pkl` | `deployment/agent4_orchestrator_v10ds.pkl` | Isolation Forest |
+| `models/scaler.pkl` | `deployment/scaler.pkl` | StandardScaler |
+| `data/processed/user_mapping.pkl` | `deployment/user_mapping.pkl` | User ID → index mapping |
+| `config/config.yaml` | `deployment/config.yaml` | Pipeline configuration |
 
 > [!NOTE]
-> **Why is Agent 2 (NLP) missing from the export folder?**
-> Agent 2 relies on zero-shot semantic scanning using the pre-trained `all-mpnet-base-v2` embedding model from HuggingFace. It does not learn custom weights or domain baselines during training. At runtime, the NLP agent loads its encoder directly from the local HuggingFace cache or model hub specified in `config.yaml`.
+> Agent 2 (NLP) is not exported as a model file — it loads the `all-mpnet-base-v2` model dynamically from HuggingFace/local cache at runtime.
 
-## Verification
+## Missing Artifact Handling
 
-To verify that the export bundle is complete and ready for production serving, ensure all 6 files exist and have non-zero file sizes:
+If a source file doesn't exist, the export stage prints a warning and continues:
 
-```powershell
-ls -l deployment/
+```python
+if os.path.exists(art):
+    shutil.copy2(art, dest)
+else:
+    print(f"  Warning: Artifact not found: {art}")
 ```
 
 ---
 
-**See also:** [[Pipeline Overview]], [[Training Pipeline]], [[Configuration Reference]]
+**See also:** [[Pipeline Overview]], [[Configuration Reference]]
