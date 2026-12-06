@@ -1,7 +1,36 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments and local tooling
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Raw and generated datasets
 DatasetsRaw/
-LLM Fine Tuning/
-SavedModels/
 data/processed/
 data/splits/
+
+# Generated models and deployment artifacts
+models/*.pth
+models/*.pkl
+models/evaluation/
+SavedModels/
+deployment/
+
+# Local/archived work not used by the tracked pipeline
+LLM Fine Tuning/
 Code/
 OldCodes/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
