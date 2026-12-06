@@ -86,7 +86,7 @@ Data Exfiltration Detection/
 │
 ├── deployment/                      ← Exported deployment artifacts
 │
-└── vault/                           ← This Obsidian vault
+└── docs/                            ← Project documentation and Obsidian vault
 ```
 
 ## File-to-Note Mapping
