@@ -43,6 +43,7 @@ Detailed architecture and pipeline notes are available under
 ├── src/                    # Agents, data processing, models, and evaluation
 ├── .gitignore
 ├── README.md
+├── requirements.txt         # Python dependencies
 └── run_pipeline.py
 ```
 
@@ -55,23 +56,20 @@ Detailed architecture and pipeline notes are available under
 - Network access on the first run so `sentence-transformers` can download
   `all-mpnet-base-v2`, unless the model is already cached locally
 
-The repository does not currently include a `requirements.txt` or
-`pyproject.toml`. Install the Python dependencies in a virtual environment:
+Install the project dependencies in a virtual environment:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install numpy pandas pyyaml scikit-learn matplotlib seaborn sentence-transformers
+python -m pip install -r requirements.txt
 ```
 
-Install PyTorch using the command recommended for your operating system and
-CUDA version from [pytorch.org](https://pytorch.org/get-started/locally/).
-For a CPU-only environment, a typical installation is:
-
-```bash
-python -m pip install torch
-```
+`requirements.txt` includes PyTorch. For a CUDA-enabled environment, use the
+PyTorch installation selector at
+[pytorch.org](https://pytorch.org/get-started/locally/) to install the build
+matching your operating system and CUDA version. Then install the remaining
+dependencies with `python -m pip install -r requirements.txt`.
 
 ## Files required but not included
 
@@ -138,8 +136,7 @@ cd Data-Exfiltration-Detection
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install numpy pandas pyyaml scikit-learn matplotlib seaborn sentence-transformers
-python -m pip install torch
+python -m pip install -r requirements.txt
 ```
 
 After placing the CERT dataset in `DatasetsRaw/r6.2/`, run all stages:
